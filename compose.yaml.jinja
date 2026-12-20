@@ -1,0 +1,90 @@
+services:
+  api:
+    profiles: ["full"]
+    build: .
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+
+{% if database != 'none' or cache != 'none' %}
+    environment:
+{% if database == 'postgres' %}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+{% elif database == 'sqlite' %}
+      SQLITE_PATH: /data/app.db
+{% endif %}
+{% if cache != 'none' %}
+      CACHE_HOST: cache
+      CACHE_PORT: 6379
+{% endif %}
+{% endif %}
+
+{% if database == 'postgres' %}
+    depends_on:
+      postgres:
+        condition: service_healthy
+{% elif database == 'sqlite' %}
+    volumes:
+      - sqlite_data:/data
+{% endif %}
+
+{% if database == 'postgres' %}
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password required}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    stop_grace_period: 60s
+{% endif %}
+
+{% if cache != 'none' %}
+  cache:
+{% if cache == 'valkey' %}
+    image: valkey/valkey:8
+{% else %}
+    image: redis:8
+{% endif %}
+    restart: unless-stopped
+
+    command: ["{{ cache }}-server", "--save", "", "--appendonly", "no"]
+
+    ports:
+      - "127.0.0.1:${CACHE_PORT:-6379}:6379"
+
+    healthcheck:
+      test: ["CMD", "{{ cache }}-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+{% endif %}
+
+{% if database != 'none' %}
+volumes:
+{% if database == 'postgres' %}
+  postgres_data:
+{% elif database == 'sqlite' %}
+  sqlite_data:
+{% endif %}
+{% endif %}

@@ -1,0 +1,57 @@
+# List available commands
+default:
+    just --list
+
+# Install project dependencies
+setup:
+    uv sync
+
+{% if database == 'postgres' or cache != 'none' %}
+# Start infrastructure
+infra:
+    docker compose up -d --wait
+
+{% endif %}
+# Start native FastAPI development server
+{% raw %}
+dev port="8000":
+    uv run fastapi dev --port {{port}}
+{% endraw %}
+
+# Run tests
+test:
+    uv run pytest
+
+# Check code quality
+lint:
+    uv run ruff check .
+
+# Format code
+format:
+    uv run ruff format .
+
+# Run all quality checks
+check:
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pytest
+
+# Build and start the complete containerized stack
+full:
+    docker compose --profile full up -d --build
+
+# Stop the containerized API
+stop-api:
+    docker compose --profile full stop api
+
+# Stop all containers without deleting data
+down:
+    docker compose --profile full down
+
+# Show container status
+ps:
+    docker compose --profile full ps
+
+# Follow container logs
+logs:
+    docker compose --profile full logs -f

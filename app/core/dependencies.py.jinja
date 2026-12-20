@@ -1,0 +1,45 @@
+from typing import Annotated
+{% if database != "none" %}
+from collections.abc import AsyncIterator
+{% endif %}
+
+from fastapi import Depends, Request
+{% if database != "none" %}
+from sqlalchemy.ext.asyncio import AsyncSession
+{% endif %}
+{% if cache != "none" %}
+from redis.asyncio import Redis
+{% endif %}
+
+from app.core.config import Settings
+
+
+async def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+{% if database != "none" %}
+
+async def get_db(
+    request: Request,
+) -> AsyncIterator[AsyncSession]:
+    factory = request.app.state.session_factory
+
+    async with factory() as session:
+        yield session
+
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+
+{% endif %}
+{% if cache != "none" %}
+
+async def get_cache(request: Request) -> Redis:
+    return request.app.state.cache
+
+
+CacheClient = Annotated[Redis, Depends(get_cache)]
+
+{% endif %}

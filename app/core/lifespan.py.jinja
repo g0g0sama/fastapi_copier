@@ -1,0 +1,39 @@
+from contextlib import AsyncExitStack, asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.core.config import Settings
+{% if database != "none" %}
+from app.infrastructure.database import (
+    create_engine,
+    create_session_factory,
+)
+{% endif %}
+{% if cache != "none" %}
+from app.infrastructure.cache import create_cache_client
+{% endif %}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = Settings()
+    app.state.settings = settings
+
+    async with AsyncExitStack() as stack:
+{% if database != "none" %}
+        engine = create_engine(settings)
+        stack.push_async_callback(engine.dispose)
+
+        app.state.session_factory = create_session_factory(
+            engine
+        )
+
+{% endif %}
+{% if cache != "none" %}
+        cache = create_cache_client(settings)
+        stack.push_async_callback(cache.aclose)
+
+        app.state.cache = cache
+
+{% endif %}
+        yield

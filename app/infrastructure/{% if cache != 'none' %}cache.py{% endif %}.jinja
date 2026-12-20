@@ -1,0 +1,19 @@
+from redis.asyncio import Redis
+
+from app.core.config import Settings
+
+
+def create_cache_client(settings: Settings) -> Redis:
+    return Redis(
+        host=settings.cache_host,
+        port=settings.cache_port,
+        db=settings.cache_db,
+        password=(
+            settings.cache_password.get_secret_value()
+            if settings.cache_password
+            else None
+        ),
+        decode_responses=True,
+        socket_connect_timeout=3,
+        socket_timeout=3,
+    )

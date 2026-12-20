@@ -44,3 +44,13 @@ _exclude:
   - "{% if not use_postgres %}alembic/**{% endif %}"
   - "{% if not use_postgres %}alembic.ini{% endif %}"
   - "{% if not use_worker %}app/workers/**{% endif %}"
+  - .git
+  - copier.yml
+  - copier.yaml
+  - .venv
+  - .env
+  - __pycache__
+  - "*.py[co]"
+  - .DS_Store
+  - .svn
+  - "~*"

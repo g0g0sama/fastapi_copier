@@ -6,17 +6,16 @@ default:
 setup:
     uv sync
 
-{% if database == 'postgres' or cache != 'none' %}
+{% if use_docker and (database == 'postgres' or cache != 'none') %}
 # Start infrastructure
 infra:
     docker compose up -d --wait
 
 {% endif %}
 # Start native FastAPI development server
-{% raw %}
 dev port="8000":
-    uv run fastapi dev --port {{port}}
-{% endraw %}
+    uv run fastapi dev --port {% raw %}{{port}}{% endraw %}
+
 
 # Run tests
 test:
@@ -35,6 +34,7 @@ check:
     uv run ruff check .
     uv run ruff format --check .
     uv run pytest
+{% if use_docker %}
 
 # Build and start the complete containerized stack
 full:
@@ -55,3 +55,4 @@ ps:
 # Follow container logs
 logs:
     docker compose --profile full logs -f
+{% endif %}

@@ -1,0 +1,56 @@
+# {{ project_name }}
+
+{{ project_description }}
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/)
+- [just](https://just.systems/)
+{% if use_docker %}
+- Docker with Compose
+{% endif %}
+
+## Getting started
+
+```bash
+just setup
+cp .env.example .env
+{% if use_docker and (database == "postgres" or cache != "none") %}
+just infra
+{% endif %}
+just dev
+```
+{% if database == "postgres" %}
+
+Set `POSTGRES_PASSWORD` in `.env` before starting.
+{% endif %}
+{% if not use_docker and (database == "postgres" or cache != "none") %}
+
+Run the services you selected yourself and point `.env` at them.
+{% endif %}
+
+The API runs at <http://127.0.0.1:8000>, with interactive docs at `/docs`.
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `just dev` | Development server with reload |
+| `just test` | Run tests |
+| `just lint` | Lint with Ruff |
+| `just format` | Format with Ruff |
+| `just check` | Lint, format check and tests |
+{% if use_docker %}
+| `just full` | Build and run everything in containers |
+| `just down` | Stop containers, keeping data |
+{% endif %}
+
+## Layout
+
+```text
+app/
+  main.py          FastAPI app and routes
+  core/            settings, lifespan, dependencies
+  infrastructure/  external clients
+tests/
+```

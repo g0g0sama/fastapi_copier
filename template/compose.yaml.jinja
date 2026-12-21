@@ -24,11 +24,19 @@ services:
 {% endif %}
 {% endif %}
 
-{% if database == 'postgres' %}
+{% if database == 'postgres' or cache != 'none' %}
     depends_on:
+{% if database == 'postgres' %}
       postgres:
         condition: service_healthy
-{% elif database == 'sqlite' %}
+{% endif %}
+{% if cache != 'none' %}
+      cache:
+        condition: service_healthy
+{% endif %}
+{% endif %}
+{% if database == 'sqlite' %}
+
     volumes:
       - sqlite_data:/data
 {% endif %}

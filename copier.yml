@@ -1,24 +1,38 @@
-# questions
+_min_copier_version: "9.0.0"
+_subdirectory: template
+
+_envops:
+  keep_trailing_newline: true
+  trim_blocks: true
+  lstrip_blocks: true
+
+# Questions
 project_name:
-    type: str
-    help: What is your project name?
+  type: str
+  help: What is your project name?
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9_-]*[a-z0-9]$')) %}
+    Use at least 2 characters: lowercase letters, digits, "-" or "_",
+    starting with a letter and ending with a letter or digit.
+    {% endif %}
 
 project_description:
-    type: str
-    default: "A FastAPI application"
+  type: str
+  help: Describe your project in one line.
+  default: A FastAPI application
+  validator: >-
+    {% if '"' in project_description or '\\' in project_description %}
+    Double quotes and backslashes are not allowed.
+    {% endif %}
 
 database:
-    type: str
-    choices:
-        - postgres
-        - sqlite
-        - none
-
-    default: postgres
-
-use_docker:
-    type: bool
-    default: true
+  type: str
+  help: Which database do you want?
+  choices:
+    - postgres
+    - sqlite
+    - none
+  default: postgres
 
 cache:
   type: str
@@ -29,10 +43,10 @@ cache:
     - redis
   default: none
 
-use_worker:
-    type: bool
-    default: false
-
+use_docker:
+  type: bool
+  help: Add a Dockerfile and Docker Compose setup?
+  default: true
 
 _tasks:
   - ["uv", "sync"]
@@ -41,16 +55,20 @@ _exclude:
   - "{% if not use_docker %}Dockerfile{% endif %}"
   - "{% if not use_docker %}compose.yaml{% endif %}"
   - "{% if not use_docker %}.dockerignore{% endif %}"
-  - "{% if not use_postgres %}alembic/**{% endif %}"
-  - "{% if not use_postgres %}alembic.ini{% endif %}"
-  - "{% if not use_worker %}app/workers/**{% endif %}"
-  - .git
-  - copier.yml
-  - copier.yaml
-  - .venv
-  - .env
   - __pycache__
   - "*.py[co]"
   - .DS_Store
-  - .svn
-  - "~*"
+
+_message_after_copy: |
+
+  Project created. Next steps:
+
+    cd into the project directory
+    cp .env.example .env
+  {% if database == "postgres" %}
+    set POSTGRES_PASSWORD in .env
+  {% endif %}
+  {% if use_docker and (database == "postgres" or cache != "none") %}
+    just infra
+  {% endif %}
+    just dev

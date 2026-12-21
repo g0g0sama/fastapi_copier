@@ -1,9 +1,11 @@
 from typing import Literal
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
-{% if database == "postgres" or cache != "none" %}
+{% if database == "postgres" %}
+from pydantic import Field, SecretStr
+{% elif cache != "none" %}
 from pydantic import Field, SecretStr
 {% endif %}
+from pydantic_settings import BaseSettings, SettingsConfigDict
 {% if database != "none" %}
 from sqlalchemy import URL
 {% endif %}
@@ -19,16 +21,11 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "{{ project_name }}"
-    app_env: Literal[
-        "development", "testing", "production"
-    ] = "development"
-
+    app_env: Literal["development", "testing", "production"] = "development"
     debug: bool = False
-    log_level: Literal[
-        "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
-    ] = "INFO"
-
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 {% if database == "postgres" %}
+
     # PostgreSQL
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=5432, ge=1, le=65535)
@@ -46,8 +43,8 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         )
-
 {% elif database == "sqlite" %}
+
     # SQLite
     sqlite_path: str = "app.db"
 
@@ -57,13 +54,12 @@ class Settings(BaseSettings):
             drivername="sqlite+aiosqlite",
             database=self.sqlite_path,
         )
-
 {% endif %}
 {% if cache != "none" %}
+
     # Redis / Valkey
     cache_host: str = "127.0.0.1"
     cache_port: int = Field(default=6379, ge=1, le=65535)
     cache_db: int = Field(default=0, ge=0)
     cache_password: SecretStr | None = None
-
 {% endif %}

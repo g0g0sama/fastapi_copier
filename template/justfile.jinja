@@ -16,7 +16,13 @@ infra:
 dev port="8000":
     uv run fastapi dev --port {% raw %}{{port}}{% endraw %}
 
+{% if worker %}
 
+# Start the Taskiq background worker
+worker:
+    uv run taskiq worker app.infrastructure.broker:broker app.tasks --reload
+
+{% endif %}
 # Run tests
 test:
     uv run pytest

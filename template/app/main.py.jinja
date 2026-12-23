@@ -1,11 +1,22 @@
+{% if worker %}
+import taskiq_fastapi
+{% endif %}
 from fastapi import FastAPI
 
 from app.core.lifespan import lifespan
+{% if worker %}
+from app.infrastructure.broker import broker
+{% endif %}
 
 app = FastAPI(
     title="{{ project_name }}",
     lifespan=lifespan,
 )
+{% if worker %}
+
+# Lets tasks use FastAPI dependencies (e.g. DbSession) in the worker process.
+taskiq_fastapi.init(broker, "app.main:app")
+{% endif %}
 
 
 @app.get("/health", tags=["Health"])

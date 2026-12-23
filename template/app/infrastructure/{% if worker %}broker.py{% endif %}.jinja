@@ -1,0 +1,35 @@
+from urllib.parse import quote
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from taskiq_redis import RedisAsyncResultBackend, RedisStreamBroker
+
+
+class BrokerSettings(BaseSettings):
+    """Only the cache fields, so importing the broker needs no other config."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    cache_host: str = "127.0.0.1"
+    cache_port: int = Field(default=6379, ge=1, le=65535)
+    cache_db: int = Field(default=0, ge=0)
+    cache_password: SecretStr | None = None
+
+    @property
+    def url(self) -> str:
+        auth = ""
+        if self.cache_password:
+            auth = f":{quote(self.cache_password.get_secret_value(), safe='')}@"
+        return f"redis://{auth}{self.cache_host}:{self.cache_port}/{self.cache_db}"
+
+
+_url = BrokerSettings().url
+
+broker = RedisStreamBroker(url=_url).with_result_backend(
+    RedisAsyncResultBackend(redis_url=_url, result_ex_time=3600)
+)

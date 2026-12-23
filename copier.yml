@@ -43,6 +43,12 @@ cache:
     - redis
   default: none
 
+worker:
+  type: bool
+  help: Add a Taskiq background worker? (uses the cache backend as broker)
+  default: false
+  when: "{{ cache != 'none' }}"
+
 use_docker:
   type: bool
   help: Add a Dockerfile and Docker Compose setup?
@@ -72,3 +78,6 @@ _message_after_copy: |
     just infra
   {% endif %}
     just dev
+  {% if worker %}
+    just worker   (in a second terminal)
+  {% endif %}

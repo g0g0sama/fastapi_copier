@@ -41,6 +41,40 @@ services:
       - sqlite_data:/data
 {% endif %}
 
+{% if worker %}
+  worker:
+    profiles: ["full"]
+    build: .
+    restart: unless-stopped
+    command: ["taskiq", "worker", "app.infrastructure.broker:broker", "app.tasks"]
+
+    env_file:
+      - .env
+
+    environment:
+{% if database == 'postgres' %}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+{% elif database == 'sqlite' %}
+      SQLITE_PATH: /data/app.db
+{% endif %}
+      CACHE_HOST: cache
+      CACHE_PORT: 6379
+
+    depends_on:
+{% if database == 'postgres' %}
+      postgres:
+        condition: service_healthy
+{% endif %}
+      cache:
+        condition: service_healthy
+{% if database == 'sqlite' %}
+
+    volumes:
+      - sqlite_data:/data
+{% endif %}
+
+{% endif %}
 {% if database == 'postgres' %}
   postgres:
     image: postgres:18

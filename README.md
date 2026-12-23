@@ -10,6 +10,7 @@ project with only the infrastructure you pick.
 - Resources opened and closed in the app lifespan, exposed as dependencies
 - uv, Ruff, pytest and a `justfile`
 - Optional Dockerfile and Docker Compose setup
+- Optional [Taskiq](https://taskiq-python.github.io/) background worker (needs a cache)
 
 ## Options
 
@@ -19,6 +20,7 @@ project with only the infrastructure you pick.
 | `project_description` | one line of text | `A FastAPI application` |
 | `database` | `postgres`, `sqlite`, `none` (async SQLAlchemy) | `postgres` |
 | `cache` | `none`, `valkey`, `redis` | `none` |
+| `worker` | `true`, `false` (asked only when `cache` is not `none`) | `false` |
 | `use_docker` | `true`, `false` | `true` |
 
 ## Usage
@@ -44,4 +46,4 @@ uvx copier update --trust
 
 ## Not included in v1
 
-Background workers, database migrations, authentication and CI.
+Database migrations, authentication and CI.

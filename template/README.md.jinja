@@ -19,6 +19,9 @@ cp .env.example .env
 just infra
 {% endif %}
 just dev
+{% if worker %}
+just worker   # in a second terminal
+{% endif %}
 ```
 {% if database == "postgres" %}
 
@@ -36,6 +39,9 @@ The API runs at <http://127.0.0.1:8000>, with interactive docs at `/docs`.
 | Command | Description |
 | --- | --- |
 | `just dev` | Development server with reload |
+{% if worker %}
+| `just worker` | Taskiq background worker with reload |
+{% endif %}
 | `just test` | Run tests |
 | `just lint` | Lint with Ruff |
 | `just format` | Format with Ruff |
@@ -52,5 +58,17 @@ app/
   main.py          FastAPI app and routes
   core/            settings, lifespan, dependencies
   infrastructure/  external clients
+{% if worker %}
+  tasks/           Taskiq background tasks
+{% endif %}
 tests/
 ```
+{% if worker %}
+
+## Background tasks
+
+Tasks live in `app/tasks/` and are registered with `@broker.task`. The broker
+is a Redis Stream on the cache backend. Enqueue from a route with
+`await add.kiq(1, 2)`; the worker (`just worker`) runs it. Tasks can use FastAPI
+dependencies through `taskiq-fastapi`.
+{% endif %}

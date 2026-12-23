@@ -1,0 +1,6 @@
+from app.infrastructure.broker import broker
+
+
+@broker.task
+async def add(a: int, b: int) -> int:
+    return a + b

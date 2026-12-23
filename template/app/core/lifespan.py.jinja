@@ -7,6 +7,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.core.config import Settings
+{% if worker %}
+from app.infrastructure.broker import broker
+{% endif %}
 {% if cache != "none" %}
 from app.infrastructure.cache import create_cache_client
 {% endif %}
@@ -34,6 +37,13 @@ async def lifespan(app: FastAPI):
         cache = create_cache_client(settings)
         stack.push_async_callback(cache.aclose)
         app.state.cache = cache
+
+{% endif %}
+{% if worker %}
+        # In the worker process taskiq-fastapi manages the broker itself.
+        if not broker.is_worker_process:
+            await broker.startup()
+            stack.push_async_callback(broker.shutdown)
 
 {% endif %}
         yield

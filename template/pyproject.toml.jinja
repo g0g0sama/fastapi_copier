@@ -19,6 +19,11 @@ dependencies = [
 {% if cache != "none" %}
     "redis",
 {% endif %}
+{% if worker %}
+    "taskiq",
+    "taskiq-redis",
+    "taskiq-fastapi",
+{% endif %}
 ]
 
 [dependency-groups]

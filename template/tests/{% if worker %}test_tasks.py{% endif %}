@@ -1,0 +1,6 @@
+from app.tasks import add
+
+
+async def test_add():
+    # Calling a task directly runs it locally, without a broker.
+    assert await add(1, 2) == 3
